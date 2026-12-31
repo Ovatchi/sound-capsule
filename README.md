@@ -3,7 +3,18 @@
 Retrospectivas musicais mensais geradas a partir do seu histórico de reprodução.
 Projeto independente, sem afiliação ou endosso do Spotify.
 
-**Status:** Etapa 1 e integração com o Spotify (Etapa 6) concluídas. Ver `PROJECT_CONTEXT.md`.
+## Retrospectivas mensais
+
+1. Em **Importar**, use **Solicitar meus dados** para pedir o histórico comum ou estendido ao [Spotify](https://www.spotify.com/account/privacy/).
+2. Solte o ZIP ou selecione um ou vários JSON e clique em **Importar arquivos**. Não é preciso conectar a conta. O processamento ocorre em um Web Worker com fflate para ZIP. Dentro de cada ZIP, o leitor limita os JSON a 128 MiB por entrada e 512 MiB no total. Para volumes maiores, extraia e importe os JSON em lotes.
+3. Abra **Histórico** ou **Dashboard → Histórico importado**. Escolha mês e ano e classifique por tempo ou reproduções. O histórico lista os líderes por tempo. O cartão pode ser personalizado, baixado e compartilhado.
+4. Para acrescentar períodos, repita a importação. Para apagar os registros, use **Importar → Excluir histórico** e confirme. O IndexedDB pertence ao perfil, domínio e porta atuais. Guarde os originais.
+
+Só entram músicas com título, artista, data válida e tempo positivo. As datas comuns são lidas em UTC e agrupadas no fuso local, assim como as estendidas. O total soma os milissegundos antes de exibir minutos inteiros. Músicas são agrupadas por artista e título. Repetições idênticas são descartadas. Quando falta precisão de segundos, o mesmo minuto, artista, faixa e duração podem identificar uma única reprodução.
+
+As datas de cobertura indicam o primeiro e o último registro, sem garantia de mês completo. No cartão aparece o último dia do mês, limitado a hoje. A API mantém rankings independentes e não fornece minutos. Em **Últimas 4 semanas**, o período fica apenas no dashboard.
+
+Com a conta conectada, fotos podem vir dos 50 artistas favoritos retornados pela API, por correspondência local de nome. Nenhum arquivo ou termo do histórico é enviado. Também é possível usar uma foto própria.
 
 ## Executar
 Requer Node.js 20.19+ ou 22.12+.
@@ -49,6 +60,11 @@ formato), **Baixar cápsula** (PNG 1080×1920, 1080×1350 ou 1080×1080) e **Com
 - Compartilhar usa a Web Share API (exige HTTPS ou 127.0.0.1); sem suporte, baixe a imagem.
 - Em fundo claro, a atribuição usa o logo preto: salve-o como `public/spotify-logo-black.png`.
 - Uma imagem não carrega links: ao publicar, inclua o link do conteúdo no Spotify.
+
+## Testes
+
+Com Node 24 ou superior, execute `node tests/history.mjs` e `node tests/cards.mjs`.
+Para o roteiro opcional em Edge, execute `npm run build`, `npm install --no-save --package-lock=false playwright-core` e `node tests/browser.mjs`. Usa perfil temporário, dados fictícios e API simulada.
 
 ## Publicar
 Importe o repositório na Vercel ou no Cloudflare Pages:

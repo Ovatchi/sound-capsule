@@ -11,7 +11,7 @@ export interface Capsule {
   coverUrl?: string;
   /** Presente só para foto enviada pelo usuário, que pode ser recortada. */
   framing?: Framing;
-  source: 'demo' | 'spotify';
+  source: 'demo' | 'spotify' | 'history';
   /** Nome do PNG, sem extensão. */
   fileName: string;
   /** Título usado quando a indicação do período está oculta. */

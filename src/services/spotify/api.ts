@@ -55,6 +55,12 @@ const toTrack = (t: ApiTrack): SpotifyItem => ({
   url: t.external_urls.spotify,
 });
 
+// Consulta independente dos arquivos. A correspondência com os nomes é feita no navegador.
+export async function coverArtists() {
+  const page = await get<Page<ApiArtist>>('/me/top/artists?limit=50');
+  return page.items.map(toArtist);
+}
+
 export async function fetchOverview(range: TimeRange): Promise<SpotifyOverview> {
   const query = `time_range=${range}&limit=5`;
   const [me, artists, tracks, recent] = await Promise.all([

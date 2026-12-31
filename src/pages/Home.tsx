@@ -4,7 +4,7 @@ import { ButtonLink } from '../components/ui/Button';
 import { demoCapsule } from '../data/demoCapsule';
 
 const steps = [
-  { title: 'Traga seus dados', text: 'Importe os arquivos JSON do seu histórico do Spotify ou conecte sua conta.' },
+  { title: 'Traga seus dados', text: 'Importe o ZIP ou os arquivos JSON do Spotify ou conecte sua conta.' },
   { title: 'Veja o seu mês', text: 'Artistas, músicas e tempo ouvido, calculados no seu próprio navegador.' },
   { title: 'Gere o cartão', text: 'Personalize a cápsula e salve como imagem para compartilhar.' },
 ];

@@ -11,7 +11,7 @@ function subscribe(onChange: () => void) {
 const getRoute = (): Route => {
   // O retorno do OAuth é um caminho real: o Spotify não aceita "#" no Redirect URI.
   if (window.location.pathname === '/callback') return '/callback';
-  const path = window.location.hash.slice(1) || '/';
+  const path = window.location.hash.slice(1).split('?')[0] || '/';
   return routes.find((r) => r === path) ?? '/';
 };
 

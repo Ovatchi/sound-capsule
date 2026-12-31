@@ -32,13 +32,13 @@
 
 ## Integração Spotify (feita)
 - PKCE sem secret; `.env.local` com VITE_SPOTIFY_CLIENT_ID e VITE_SPOTIFY_REDIRECT_URI.
-- Só tokens em localStorage; verifier/state em sessionStorage; dados de audição só em memória.
+- Só tokens em localStorage; verifier/state em sessionStorage; dados da API só em memória.
 - Top 5 por short/medium/long_term; recentes só listadas (sem contagens nem totais); sem minutos.
 - Arte sem corte nem sobreposição, link "OPEN SPOTIFY". Na capa: altura total, laterais na cor das bordas, raio mínimo de 12 px.
 - Só a foto enviada pelo usuário é recortada (`framing`: x, y, zoom), mantida em memória.
 
 ## Regras da política do Spotify (valem para as próximas etapas)
-- Não analisar conteúdo da API nem derivar métricas; não armazenar dados de audição.
+- Não analisar conteúdo da API nem derivar métricas; não armazenar dados de audição da API.
 - Manter estatísticas do histórico importado separadas dos dados da API.
 - PNG com arte/metadados do Spotify não leva link: o app envia o link no compartilhamento e avisa o usuário. Conformidade não confirmada; rever antes de publicar.
 - Publicação: logo próprio atual (círculo verde com ondas) lembra o do Spotify, o que as regras de marca vetam; trocar.
@@ -48,14 +48,22 @@
 src/
   components/{layout,ui,capsule}
   components/spotify  SpotifyAttribution, ItemList
-  pages/      Home, Dashboard, Connect, Callback, Privacy, placeholders
+  pages/      Home, Dashboard, Connect, Callback, Privacy, History
   hooks/      useHashRoute, useFitScale, useSpotify
   types/ utils/ data/ (demo)
-  services/spotify  auth, api, errors   (storage/importação: Etapa 3)
+  services/spotify  auth, api, errors
+
+## Histórico local (31/12/2026)
+- Dashboard alterna entre #/dashboard?api e #/dashboard?mes=AAAA-MM. A janela curta da API fica identificada fora do cartão. Os outros períodos conservam suas legendas.
+- pages/History.tsx contém importação, retrospectivas e visão mensal com CapsuleStudio. O seletor de minutos depende do campo minutes. O período do mês pode ser parcial.
+- hooks/useHistory mantém o progresso ao mudar de tela. services/history.worker grava em uma transação no IndexedDB sound-capsule, agrupando por dia UTC. Recalcula resumos por mês local ao carregar. Só são persistidas reproduções musicais normalizadas.
+- services/readFiles usa fflate para ZIP. services/history normaliza, separa conteúdo, deduplica e agrega. Ver README para critérios e limites.
+- As fotos opcionais usam comparação local com favoritos da API. Nenhum histórico é enviado. Estatísticas da importação e rankings da API permanecem separados.
+- Build e testes Node de dados e renderização passaram. Roteiro de navegador em tests/browser.mjs ainda sem execução. Validar IndexedDB, PNG, compartilhamento e imagens em dispositivo real.
 
 ## Plano atual (pedido em 28/12/2026; aguardar aprovação entre etapas)
-- [x] A. Visual do cartão: data "mês dia, ano"; título "Minha Cápsula sonora de [mês atual]" só em short_term, com subtítulo; capa em 600 px; Inter; ajuste automático dos rankings; troca de foto.
-- [ ] B. Importação JSON, minutos ouvidos, retrospectivas mensais (título usa mês/ano escolhidos).
+- [x] A. Visual do cartão: data "mês dia, ano"; título "Minha Cápsula sonora de [mês atual]" só em short_term, sem subtítulo; capa em 600 px; Inter; ajuste automático dos rankings; troca de foto.
+- [x] B. Importação JSON, minutos ouvidos, retrospectivas mensais (título usa mês/ano escolhidos).
 - [x] C. Painel de personalização (temas, cores, capa, fontes, elementos, 3 formatos, restaurar). Destaque automático pela foto não foi pedido na última especificação.
 - [x] D. PNG nos 3 formatos, compartilhamento, tratamento de erros. Falta testar em celular real.
 - [ ] E. Publicação na Vercel e documentação do GitHub.
@@ -63,13 +71,13 @@ src/
 ## Progresso (plano original)
 - [x] 1. Estrutura, identidade, landing, navegação (+ primeira versão do cartão)
 - [ ] 2. Dashboard demo (`/demo` tem cápsula, painel e exportação; faltam estatísticas demo)
-- [ ] 3. Importação, processamento, IndexedDB
-- [ ] 4. Estatísticas reais, meses, histórico
+- [x] 3. Importação, processamento, IndexedDB
+- [x] 4. Estatísticas reais, meses, histórico
 - [x] 5. Personalização e exportação
 - [x] 6. Spotify API (antecipada a pedido do usuário)
 - [ ] 7. Testes, correções, documentação, publicação
 
 ## Pendências e avisos
-- Usuário tem Premium (28/12/2026) e roda o projeto com `npm run dev`. Sem acesso ao npm no ambiente do Claude: testado com esbuild + Spotify simulado; `npm run build` não verificado. Login real confirmado pelo usuário.
+- Usuário tem Premium (28/12/2026) e roda o projeto com `npm run dev`. Login real confirmado anteriormente pelo usuário.
 - Personal tier: dono com Premium, até 5 usuários adicionais, uso não comercial. Termos novos a partir de 07/01/2027 (fonte secundária).
 - "Sound Capsule" é o nome de um recurso do Spotify: avaliar outro nome antes de publicar.

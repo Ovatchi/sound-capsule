@@ -199,6 +199,7 @@ export function CustomizePanel({ capsule, settings, update, onReset, artists, co
 
       <Section title="Elementos">
         {(Object.keys(elements) as ElementId[]).map((id) => {
+          if (id === 'period' && !capsule.subtitle && capsule.source !== 'demo') return null;
           const unavailable = id === 'minutes' && capsule.minutes === undefined;
           // Pelo menos um ranking precisa continuar visível.
           const locked = (id === 'artists' && !settings.show.tracks) || (id === 'tracks' && !settings.show.artists);

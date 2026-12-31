@@ -8,7 +8,8 @@ export function Privacy() {
         favoritos e reproduções recentes. Esses dados ficam só na memória enquanto a tela está aberta e não são
         compartilhados. Imagens são carregadas dos servidores do Spotify.
       </p>
-      <p>São guardados neste navegador apenas os tokens de acesso ("Desconectar" apaga) e suas preferências de cores e layout do cartão. Fotos que você envia ficam só na memória e não saem do dispositivo.</p>
+      <p>O navegador guarda os tokens de acesso até você desconectar e as preferências do cartão. Fotos pessoais ficam só na memória.</p>
+      <p>As reproduções musicais importadas ficam no IndexedDB deste navegador. Quem usa este perfil pode vê-las. Para apagá-las, acesse <a className="underline" href="#/importar">Importar histórico</a>. Nenhum registro é enviado ao Spotify, mesmo quando procuramos capas entre seus artistas favoritos da API.</p>
       <p>
         Para revogar a autorização, acesse{' '}
         <a className="underline" href="https://www.spotify.com/account/apps/" target="_blank" rel="noreferrer">

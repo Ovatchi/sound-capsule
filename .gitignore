@@ -1,5 +1,19 @@
-node_modules
-dist
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Variáveis de ambiente
 .env*
-.DS_Store
 !.env.example
+
+# Logs
+*.log
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel/git init

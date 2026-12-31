@@ -36,8 +36,10 @@ export function CapsuleStudio({ capsule, artists = [], state }: Props) {
   const artist = withImage.find((a) => a.id === coverId) ?? withImage[0];
   const image = useImageData(photo ? photo.src : artist?.imageUrl);
   const view: Capsule = { ...capsule, coverUrl: image.src, framing: photo?.framing };
+  const shareUrl = capsule.source === 'history' && settings.show.cover && !photo && artist
+    ? artist.url : capsule.shareUrl;
   // Identifica o cartão atual, para não compartilhar um PNG desatualizado.
-  const key = JSON.stringify([settings, capsule.title, capsule.subtitle, capsule.tracks, photo?.framing, photo?.src.length, artist?.id]);
+  const key = JSON.stringify([settings, capsule, photo?.framing, photo?.src.length, artist?.id]);
 
   const generate = async () => {
     if (!card.current) throw new ExportError('A prévia ainda não está pronta.');
@@ -77,7 +79,7 @@ export function CapsuleStudio({ capsule, artists = [], state }: Props) {
       try {
         await navigator.share({
           files: [file],
-          text: capsule.shareUrl ? `Conteúdo do Spotify: ${capsule.shareUrl}` : undefined,
+          text: shareUrl ? `Conteúdo do Spotify: ${shareUrl}` : undefined,
         });
       } catch (e) {
         const name = (e as DOMException).name;
@@ -117,10 +119,10 @@ export function CapsuleStudio({ capsule, artists = [], state }: Props) {
         {settings.show.cover && image.failed && (
           <p role="alert" className="text-center text-sm">A imagem do artista não pode ser exportada. Envie uma foto sua ou oculte a capa.</p>
         )}
-        {capsule.shareUrl && (
+        {shareUrl && (
           <p className="text-center text-xs text-muted">
             Ao publicar, inclua o link do conteúdo:{' '}
-            <a className="underline" href={capsule.shareUrl} target="_blank" rel="noreferrer">OPEN SPOTIFY</a>
+            <a className="underline" href={shareUrl} target="_blank" rel="noreferrer">OPEN SPOTIFY</a>
           </p>
         )}
       </div>

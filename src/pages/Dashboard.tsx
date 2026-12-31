@@ -1,5 +1,6 @@
 import { ChartNoAxesColumn, LoaderCircle, LogOut, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { Monthly } from './History';
 import { CapsuleStudio, useStudioState } from '../components/capsule/CapsuleStudio';
 import { ItemList } from '../components/spotify/ItemList';
 import { SpotifyAttribution } from '../components/spotify/SpotifyAttribution';
@@ -7,28 +8,9 @@ import { Button, ButtonLink } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useSpotifyConnection, useSpotifyOverview } from '../hooks/useSpotify';
 import { logout } from '../services/spotify/auth';
-import type { Capsule } from '../types/capsule';
-import { timeRanges, type SpotifyOverview, type TimeRange } from '../types/spotify';
-import { formatDate, monthName } from '../utils/format';
+import { toCapsule } from '../utils/spotifyCapsule';
+import { timeRanges, type TimeRange } from '../types/spotify';
 
-function toCapsule(data: SpotifyOverview, range: TimeRange, period: string): Capsule {
-  const today = new Date();
-  // Só o período curto leva o nome do mês; o subtítulo deixa claro que não é o mês do calendário.
-  const recent = range === 'short_term';
-  return {
-    title: recent ? `Minha Cápsula sonora de ${monthName(today)}` : 'Minha cápsula sonora',
-    subtitle: recent ? `Dados das ${period.toLowerCase()}` : period,
-    dateLabel: formatDate(today),
-    artists: data.artists.map((a) => a.name),
-    tracks: data.tracks.map((t) => t.name),
-    source: 'spotify',
-    fileName: `sound-capsule-${
-      recent ? `${monthName(today)}-${today.getFullYear()}` : range === 'medium_term' ? 'ultimos-6-meses' : 'longo-prazo'
-    }`,
-    titleWithoutPeriod: 'Minha cápsula sonora',
-    shareUrl: data.artists[0]?.url,
-  };
-}
 
 function SpotifyDashboard() {
   const [range, setRange] = useState<TimeRange>('short_term');
@@ -92,14 +74,33 @@ function SpotifyDashboard() {
   );
 }
 
+function subscribeHash(fn: () => void) {
+  window.addEventListener('hashchange', fn);
+  return () => window.removeEventListener('hashchange', fn);
+}
+
 export function Dashboard() {
+  const hash = useSyncExternalStore(subscribeHash, () => location.hash);
+  const month = new URLSearchParams(hash.split('?')[1]).get('mes');
+  const connected = useSpotifyConnection();
+  const local = month !== null || (!connected && !hash.includes('?api'));
+  return <>
+    <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-5 pt-8">
+      <ButtonLink href="#/dashboard?api" variant={local ? 'secondary' : 'primary'}>Spotify API</ButtonLink>
+      <ButtonLink href="#/dashboard?mes=" variant={local ? 'primary' : 'secondary'}>Histórico importado</ButtonLink>
+    </div>
+    {local ? <Monthly selected={month} /> : <ApiMode />}
+  </>;
+}
+
+function ApiMode() {
   const connected = useSpotifyConnection();
   if (connected) return <SpotifyDashboard />;
 
   return (
     <EmptyState
       icon={ChartNoAxesColumn}
-      title="Nenhum dado ainda"
+      title="Conecte sua conta do Spotify"
       actions={
         <>
           <ButtonLink href="#/conectar">Conectar com Spotify</ButtonLink>

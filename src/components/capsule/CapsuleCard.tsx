@@ -98,7 +98,7 @@ export function CapsuleCard({ capsule, settings = defaultSettings, ref }: Props)
   const layout = layouts[format];
   const { width, height } = formats[format];
   const compact = format !== 'stories';
-  const fromSpotify = capsule.source === 'spotify';
+  const fromSpotify = capsule.source !== 'demo';
   const light = isLight(colors.background);
   const title = show.period ? capsule.title : (capsule.titleWithoutPeriod ?? capsule.title);
   const minutes = show.minutes ? capsule.minutes : undefined;
@@ -118,7 +118,7 @@ export function CapsuleCard({ capsule, settings = defaultSettings, ref }: Props)
           compact ? 'text-[46px] leading-[56px]' : 'mt-[4px] text-[76px] leading-[92px]'
         }`}
       >
-        {formatNumber(minutes)} minutos
+        {minutes === 0 ? '< 1 minuto' : minutes === 1 ? '1 minuto' : formatNumber(minutes) + ' minutos'}
       </p>
     </div>
   );
