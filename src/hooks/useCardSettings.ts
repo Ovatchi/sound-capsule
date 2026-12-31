@@ -17,14 +17,20 @@ function load(): CardSettings {
       const value = saved.colors?.[key];
       if (isHex(value)) colors[key] = value;
     }
+    const show = { ...d.show };
+    for (const key of Object.keys(show) as (keyof typeof show)[]) {
+      const value = saved.show?.[key];
+      if (typeof value === 'boolean') show[key] = value;
+    }
+    if (!show.artists && !show.tracks) show.artists = true;
     return {
       theme: typeof saved.theme === 'string' ? saved.theme : d.theme,
       colors,
       font: fontIds.find((f) => f === saved.font) ?? d.font,
       titleScale: scale(saved.titleScale),
       rankScale: scale(saved.rankScale),
-      format: saved.format && saved.format in formats ? saved.format : d.format,
-      show: { ...d.show, ...saved.show },
+      format: typeof saved.format === 'string' && Object.hasOwn(formats, saved.format) ? saved.format : d.format,
+      show,
     };
   } catch {
     return defaultSettings;

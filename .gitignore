@@ -16,4 +16,12 @@ dist/
 Thumbs.db
 
 # Vercel
-.vercel/git init
+.vercel/
+*.zip
+*.pem
+*.key
+*.p12
+StreamingHistory*.json
+Streaming_History*.json
+playwright-report/
+test-results/

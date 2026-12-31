@@ -54,8 +54,8 @@ export function Connect() {
       </p>
       {!isConfigured && (
         <p className="mt-4 text-ink">
-          Falta configurar: copie <code>.env.example</code> para <code>.env.local</code>, preencha o Client ID e reinicie o
-          <code> npm run dev</code>.
+          Confira o Client ID e VITE_SPOTIFY_REDIRECT_URI no ambiente de build e no painel do Spotify.
+          Use http://127.0.0.1:5173 em desenvolvimento ou https://sound-capsule-eight.vercel.app em produção, com /callback no fim da URI de retorno.
         </p>
       )}
       {error && <p role="alert" className="mt-4 text-ink">{error}</p>}

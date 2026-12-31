@@ -1,4 +1,5 @@
 import { request, SpotifyError } from './errors';
+import { validCallback } from './redirect';
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -9,9 +10,14 @@ const PKCE_KEY = 'sc.spotify.pkce';
 const clientId = import.meta.env.VITE_SPOTIFY_CLIENT_ID?.trim() ?? '';
 const redirectUri = import.meta.env.VITE_SPOTIFY_REDIRECT_URI?.trim() ?? '';
 
-export const isConfigured = Boolean(clientId && redirectUri);
+export const isConfigured = Boolean(clientId && validCallback(redirectUri, location.origin));
 
-/** Só credenciais ficam no navegador; dados de audição nunca são gravados. */
+// Remove sessões persistentes de versões anteriores, sem importar os tokens.
+try { localStorage.removeItem(SESSION_KEY); } catch { /* armazenamento bloqueado */ }
+let generation = 0;
+const logoutChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('sc.logout') : null;
+if (logoutChannel) logoutChannel.onmessage = () => clearSession();
+
 interface Session {
   accessToken: string;
   refreshToken: string;
@@ -29,16 +35,16 @@ const notify = () => listeners.forEach((l) => l());
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
-  window.addEventListener('storage', listener); // logout em outra aba
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('storage', listener);
   };
 }
 
 function readSession(): Session | null {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
+    const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
+    return s && typeof s.accessToken === 'string' && s.accessToken && Number.isFinite(s.expiresAt)
+      && typeof s.refreshToken === 'string' && (s.refreshToken || s.expiresAt > Date.now()) ? s : null;
   } catch {
     return null;
   }
@@ -47,7 +53,14 @@ function readSession(): Session | null {
 export const isConnected = () => readSession() !== null;
 
 export function logout() {
-  localStorage.removeItem(SESSION_KEY);
+  logoutChannel?.postMessage('logout');
+  clearSession();
+}
+
+function clearSession() {
+  generation++;
+  refreshing = null;
+  sessionStorage.removeItem(SESSION_KEY);
   sessionStorage.removeItem(PKCE_KEY);
   notify();
 }
@@ -58,18 +71,14 @@ const base64Url = (bytes: Uint8Array) =>
 const randomString = (size: number) => base64Url(crypto.getRandomValues(new Uint8Array(size)));
 
 export async function login() {
-  if (!isConfigured) throw new SpotifyError('Configure o arquivo .env.local antes de conectar.');
-
-  // O sessionStorage é por origem: o login precisa começar no mesmo endereço do redirect.
-  const target = new URL(redirectUri);
-  if (window.location.origin !== target.origin) {
-    throw new SpotifyError(`Abra o app em ${target.origin} para conectar.`);
-  }
+  if (!isConfigured) throw new SpotifyError('Confira o Client ID e a URL de retorno deste ambiente.');
 
   const verifier = randomString(64);
   const state = randomString(16);
+  const started = generation;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state }));
+  if (started !== generation) throw new SpotifyError('Login cancelado.');
+  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, created: Date.now(), redirectUri }));
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -84,6 +93,7 @@ export async function login() {
 }
 
 async function requestToken(body: Record<string, string>, previousRefresh = '') {
+  const started = generation;
   const response = await request(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -92,23 +102,28 @@ async function requestToken(body: Record<string, string>, previousRefresh = '') 
 
   if (!response.ok) {
     const error = (await response.json().catch(() => ({}))) as { error?: string };
-    if (error.error === 'invalid_grant') {
+    if (started === generation && (error.error === 'invalid_grant' || response.status === 401)) {
       logout();
       throw new SpotifyError('Sua autorização expirou ou foi revogada. Conecte novamente.', 401);
     }
     throw new SpotifyError(
-      `O Spotify recusou a autenticação (${error.error ?? response.status}). Confira o Client ID e o Redirect URI.`,
+      `O Spotify recusou a autenticação (${response.status}). Confira o Client ID e o Redirect URI.`,
       response.status,
     );
   }
 
   const data = (await response.json()) as TokenResponse;
+  if (started !== generation || typeof data.access_token !== 'string' || !data.access_token ||
+      !Number.isFinite(data.expires_in) || data.expires_in <= 0 ||
+      (data.refresh_token !== undefined && typeof data.refresh_token !== 'string')) {
+    throw new SpotifyError('Sessão inválida ou encerrada. Conecte novamente.');
+  }
   const session: Session = {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? previousRefresh,
     expiresAt: Date.now() + data.expires_in * 1000,
   };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   notify();
   return session;
 }
@@ -117,12 +132,15 @@ let callback: Promise<void> | null = null;
 
 async function exchangeCode(search: string) {
   const params = new URLSearchParams(search);
-  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? 'null') as
-    | { verifier: string; state: string }
-    | null;
+  const raw = sessionStorage.getItem(PKCE_KEY);
   sessionStorage.removeItem(PKCE_KEY);
-
-  if (!saved || params.get('state') !== saved.state) {
+  const saved = JSON.parse(raw ?? 'null');
+  if (!isConfigured || location.pathname !== '/callback' || !saved || saved.redirectUri !== redirectUri ||
+      !Number.isFinite(saved.created) || saved.created > Date.now() || Date.now() - saved.created > 600_000 ||
+      typeof saved.verifier !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(saved.verifier) ||
+      typeof saved.state !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(saved.state) ||
+      params.getAll('state').length !== 1 || params.get('state') !== saved.state ||
+      params.getAll('code').length > 1 || (params.has('code') && params.has('error'))) {
     throw new SpotifyError('Não foi possível validar o retorno do login. Tente conectar novamente.');
   }
   const code = params.get('code');
@@ -150,7 +168,11 @@ async function refresh(staleToken?: string): Promise<string> {
   const run = async () => {
     const session = readSession();
     if (!session) throw new SpotifyError('Conecte sua conta do Spotify.', 401);
-    // Outra aba ou chamada pode já ter renovado.
+    if (!session.refreshToken) {
+      logout();
+      throw new SpotifyError('Sessão expirada. Conecte novamente.', 401);
+    }
+    // Outra chamada pode já ter renovado.
     if (session.accessToken !== staleToken && session.expiresAt > Date.now() + 60_000) {
       return session.accessToken;
     }

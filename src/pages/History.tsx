@@ -38,7 +38,7 @@ export function Import() {
   const {months,progress} = useHistory()
   const busy = progress !== undefined
   function choose(list: FileList | null) {
-    if (!busy && list?.length) setFiles(Array.from(list))
+    if (list?.length) setFiles(Array.from(list))
   }
   return <section className="mx-auto max-w-2xl space-y-6 px-5 py-10">
     <h1 className="text-3xl font-bold">Importar histórico</h1>
@@ -50,7 +50,7 @@ export function Import() {
       <Upload className="mx-auto size-9 text-accent"/>
       <p>Arraste e solte arquivos JSON ou ZIP aqui</p>
       <input hidden multiple type="file" accept=".json,.zip" ref={input} onChange={e => { choose(e.target.files); e.target.value='' }}/>
-      <Button disabled={busy} onClick={() => input.current?.click()}>Selecionar arquivos</Button>
+      <Button onClick={() => input.current?.click()}>Selecionar arquivos</Button>
     </div>
     {!!files.length && <>
       <ul className="max-h-40 overflow-auto text-muted">{files.map((f,i) => <li className="break-all" key={i}>{f.name}</li>)}</ul>
@@ -67,7 +67,7 @@ export function Import() {
         }
       }}>Excluir histórico</Button>
     </div>}
-    <p className="text-sm text-muted">Novas importações complementam as anteriores. Reproduções duplicadas, podcasts e outros conteúdos ficam fora das estatísticas. Guarde os originais, pois limpar os dados do site apaga o histórico.</p>
+    <p className="text-sm text-muted">Até 100 arquivos e 512 MiB por lote, 128 MiB por JSON e 1 milhão de registros. Novas importações complementam as anteriores. Duplicatas, podcasts e outros conteúdos ficam fora das estatísticas. Guarde os originais, pois limpar os dados do site apaga o histórico.</p>
   </section>
 }
 

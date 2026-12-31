@@ -1,4 +1,4 @@
-import { readFiles } from './readFiles'
+import { ImportLimit, readFiles } from './readFiles'
 import { addDay, merge, Month, type Play, type Result } from './history'
 import { formatNumber } from '../utils/format'
 
@@ -68,7 +68,7 @@ self.onmessage = async ({data}: MessageEvent<File[] | 'load' | 'clear'>) => {
     } else if (Array.isArray(data)) result = await importFiles(db,data)
     send({progress: 95})
     send({...result, months: await summaries(db)})
-  } catch {
-    send({error:'Falha ao acessar o histórico. Verifique as permissões e o espaço disponível no navegador.'})
+  } catch (error) {
+    send({error: error instanceof ImportLimit ? error.message : 'Falha ao acessar o histórico. Verifique as permissões e o espaço disponível no navegador.'})
   } finally { db?.close() }
 }

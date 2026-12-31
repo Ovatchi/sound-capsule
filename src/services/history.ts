@@ -28,7 +28,8 @@ export function normalize(raw: unknown): Play | 'podcasts' | 'others' | 'invalid
   const uri = name(r.spotify_track_uri)
   if (uri && !uri.startsWith('spotify:track:')) return 'others'
   if (!artist && !track && !coarse && !uri) return 'others'
-  if (!artist || !track) return 'invalid'
+  if (!artist || !track || artist.length > 512 || track.length > 512 || uri.length > 128 ||
+      name(r.master_metadata_album_album_name).length > 512 || ms > 86400000) return 'invalid'
   return { time, coarse, artist, track, ms, album: name(r.master_metadata_album_album_name), uri }
 }
 

@@ -97,15 +97,23 @@ export function CustomizePanel({ capsule, settings, update, onReset, artists, co
     if (!file) return;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('grande');
+      const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const header = String.fromCharCode(...bytes);
+      const valid = (file.type === 'image/jpeg' && header.startsWith('\xff\xd8\xff')) ||
+        (file.type === 'image/png' && header.startsWith('\x89PNG\r\n\x1a\n')) ||
+        (file.type === 'image/webp' && header.startsWith('RIFF') && header.slice(8) === 'WEBP');
+      if (!valid) throw new Error('formato');
       const src = await toDataUrl(file);
       const img = new Image();
       img.src = src;
       await img.decode();
+      if (!img.naturalWidth || !img.naturalHeight || Math.max(img.naturalWidth, img.naturalHeight) > 8192 ||
+          img.naturalWidth * img.naturalHeight > 32_000_000) throw new Error('dimensões');
       setError('');
       onPhoto({ src, framing: { x: 50, y: 50, zoom: 1 } });
       update({ show: { ...settings.show, cover: true } });
     } catch {
-      setError('Não foi possível abrir essa imagem. Use JPG, PNG ou WebP com até 20 MB.');
+      setError('Use JPG, PNG ou WebP de até 20 MiB, 32 megapixels e 8192 px por lado.');
     }
   };
 
@@ -159,7 +167,7 @@ export function CustomizePanel({ capsule, settings, update, onReset, artists, co
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-bold hover:bg-white/15 has-focus-visible:outline-2 has-focus-visible:outline-accent">
           <ImageUp className="size-4" aria-hidden />
           {photo ? 'Trocar foto' : 'Usar minha foto'}
-          <input type="file" accept="image/*" className="sr-only" onChange={upload} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} />
         </label>
         {error && <p role="alert" className="text-sm">{error}</p>}
         {photo ? (

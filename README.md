@@ -6,7 +6,7 @@ Projeto independente, sem afiliação ou endosso do Spotify.
 ## Retrospectivas mensais
 
 1. Em **Importar**, use **Solicitar meus dados** para pedir o histórico comum ou estendido ao [Spotify](https://www.spotify.com/account/privacy/).
-2. Solte o ZIP ou selecione um ou vários JSON e clique em **Importar arquivos**. Não é preciso conectar a conta. O processamento ocorre em um Web Worker com fflate para ZIP. Dentro de cada ZIP, o leitor limita os JSON a 128 MiB por entrada e 512 MiB no total. Para volumes maiores, extraia e importe os JSON em lotes.
+2. Solte o ZIP ou selecione um ou vários JSON e clique em **Importar arquivos**. Não é preciso conectar a conta. Um Web Worker processa até 100 arquivos, 2.000 entradas ZIP e 1 milhão de registros por lote. O limite é 128 MiB por JSON e 512 MiB por lote, tanto na entrada quanto nos JSON expandidos. Para volumes maiores, divida em lotes.
 3. Abra **Histórico** ou **Dashboard → Histórico importado**. Escolha mês e ano e classifique por tempo ou reproduções. O histórico lista os líderes por tempo. O cartão pode ser personalizado, baixado e compartilhado.
 4. Para acrescentar períodos, repita a importação. Para apagar os registros, use **Importar → Excluir histórico** e confirme. O IndexedDB pertence ao perfil, domínio e porta atuais. Guarde os originais.
 
@@ -30,7 +30,9 @@ npm run preview
 Exige Premium na conta dona do app.
 
 1. Em https://developer.spotify.com/dashboard, crie um app e marque **Web API**.
-2. Em **Redirect URIs**, adicione exatamente `http://127.0.0.1:5173/callback` e salve.
+2. Em **Redirect URIs** do mesmo app, salve as duas URLs abaixo sem barra final. Cada ambiente usa seu próprio valor de `VITE_SPOTIFY_REDIRECT_URI`.
+   - Desenvolvimento em `.env.local` → `http://127.0.0.1:5173/callback`
+   - Vercel em Production → `https://sound-capsule-eight.vercel.app/callback`
 3. Para outras pessoas usarem, adicione-as em **User Management** (até 5).
 4. Crie a configuração local (no Windows, copie o arquivo pelo Explorer):
    ```bash
@@ -47,7 +49,7 @@ o que não basta para publicar.
 ### Problemas comuns
 | Mensagem | O que conferir |
 | --- | --- |
-| `INVALID_CLIENT` / redirect | URI idêntica no Dashboard e no `.env.local` |
+| `redirect_uri: Not matching configuration` | Confira o app do Client ID, a URI exata salva no Spotify e o valor incorporado no build do ambiente |
 | Acesso negado (403) | Premium do dono e conta em User Management |
 | Autorização expirada | Conecte de novo (o refresh token tem validade, em geral 6 meses) |
 
@@ -55,7 +57,7 @@ o que não basta para publicar.
 No dashboard ou na demonstração (`#/demo`): **Personalizar cápsula** (temas, cores, capa, fontes, elementos,
 formato), **Baixar cápsula** (PNG 1080×1920, 1080×1350 ou 1080×1080) e **Compartilhar cápsula**.
 
-- Cores e layout ficam salvos no navegador; fotos enviadas não são gravadas nem saem do dispositivo.
+- Cores e layout ficam salvos no navegador. Fotos pessoais ficam em memória. Use JPG, PNG ou WebP de até 20 MiB, 32 megapixels e 8192 px por lado.
 - A arte do Spotify aparece inteira, sem corte. Para preencher o topo, use uma foto sua.
 - Compartilhar usa a Web Share API (exige HTTPS ou 127.0.0.1); sem suporte, baixe a imagem.
 - Em fundo claro, a atribuição usa o logo preto: salve-o como `public/spotify-logo-black.png`.
@@ -63,14 +65,23 @@ formato), **Baixar cápsula** (PNG 1080×1920, 1080×1350 ou 1080×1080) e **Com
 
 ## Testes
 
-Com Node 24 ou superior, execute `node tests/history.mjs` e `node tests/cards.mjs`.
-Para o roteiro opcional em Edge, execute `npm run build`, `npm install --no-save --package-lock=false playwright-core` e `node tests/browser.mjs`. Usa perfil temporário, dados fictícios e API simulada.
+Após `npm ci`, use Node 24 ou superior e Edge instalado para a sequência completa.
+
+```bash
+node tests/history.mjs
+node tests/cards.mjs
+npm run build
+node tests/browser.mjs
+node tests/oauth.mjs
+npm audit
+```
+
+Os testes de navegador usam playwright-core, dados fictícios e API simulada. O teste OAuth compila em memória e intercepta as duas origens. O teste de interface usa dist/ e aplica os cabeçalhos de vercel.json localmente. Veja [SECURITY.md](SECURITY.md) para o escopo e os riscos residuais.
 
 ## Publicar
-Importe o repositório na Vercel ou no Cloudflare Pages:
-comando de build `npm run build`, diretório de saída `dist`.
-Defina as duas variáveis `VITE_*` no painel, use `https://SEU-DOMINIO/callback` e cadastre essa URI no Dashboard.
-`vercel.json` já trata a rota `/callback`; o Cloudflare Pages faz isso sozinho.
+Na Vercel, use `npm run build` e saída `dist`. Configure o Client ID público e a URI de produção acima. O Vite incorpora os valores durante a compilação. Alterações nas variáveis exigem novo build e publicação autorizada. Uma correção apenas no cadastro do Spotify dispensa recompilação se o build já usa a URI certa.
+
+O login só é habilitado nas duas origens cadastradas em `src/services/spotify/redirect.ts`. Domínios de preview ainda podem usar o histórico local. A rota real `/callback` é reescrita para index.html. A sessão do Spotify fica no sessionStorage da aba. A primeira abertura desta versão remove os tokens persistidos pela versão antiga e pode exigir reconexão.
 
 ## Créditos
 Fontes DM Sans, Inter, Montserrat e Manrope (SIL Open Font License; Manrope via Fontsource).

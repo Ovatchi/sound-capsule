@@ -8,6 +8,7 @@ export const useSpotifyConnection = () => useSyncExternalStore(subscribe, isConn
 
 interface State {
   data?: SpotifyOverview;
+  range?: TimeRange;
   error?: string;
   loading: boolean;
 }
@@ -21,7 +22,7 @@ export function useSpotifyOverview(range: TimeRange) {
     let active = true;
     setState({ loading: true });
     fetchOverview(range).then(
-      (data) => active && setState({ data, loading: false }),
+      (data) => active && setState({ data, range, loading: false }),
       (e: unknown) => active && setState({ error: errorMessage(e), loading: false }),
     );
     return () => {
@@ -29,5 +30,5 @@ export function useSpotifyOverview(range: TimeRange) {
     };
   }, [range, attempt]);
 
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
+  return { ...state, data: state.range === range ? state.data : undefined, retry: () => setAttempt((n) => n + 1) };
 }

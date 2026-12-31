@@ -13,7 +13,16 @@ interface ApiTrack {
 }
 interface Page<T> { items: T[] }
 
-async function get<T>(path: string): Promise<T> {
+const pending = new Map<string, Promise<unknown>>();
+function get<T>(path: string): Promise<T> {
+  const active = pending.get(path);
+  if (active) return active as Promise<T>;
+  const task = fetchItem<T>(path).finally(() => pending.delete(path));
+  pending.set(path, task);
+  return task;
+}
+
+async function fetchItem<T>(path: string): Promise<T> {
   const call = (token: string) =>
     request(`https://api.spotify.com/v1${path}`, { headers: { Authorization: `Bearer ${token}` } });
 
@@ -33,26 +42,29 @@ async function get<T>(path: string): Promise<T> {
       403,
     );
   }
-  if (response.status === 429) {
-    const wait = response.headers.get('Retry-After');
-    throw new SpotifyError(`Limite de requisições atingido. Tente novamente ${wait ? `em ${wait}s` : 'mais tarde'}.`, 429);
-  }
   throw new SpotifyError(`O Spotify está indisponível no momento (erro ${response.status}).`, response.status);
+}
+
+function imageUrl(url?: string) {
+  return url && /^https:\/\/[a-z0-9-]+\.scdn\.co\//i.test(url) ? url : undefined;
+}
+function spotifyLink(url?: string) {
+  return url && /^https:\/\/open\.spotify\.com\//i.test(url) ? url : 'https://open.spotify.com/';
 }
 
 const toArtist = (a: ApiArtist): SpotifyItem => ({
   id: a.id,
   name: a.name,
-  imageUrl: a.images?.[0]?.url,
-  url: a.external_urls.spotify,
+  imageUrl: imageUrl(a.images?.[0]?.url),
+  url: spotifyLink(a.external_urls?.spotify),
 });
 
 const toTrack = (t: ApiTrack): SpotifyItem => ({
   id: t.id,
   name: t.name,
   subtitle: t.artists.map((a) => a.name).join(', '),
-  imageUrl: t.album.images?.[0]?.url,
-  url: t.external_urls.spotify,
+  imageUrl: imageUrl(t.album?.images?.[0]?.url),
+  url: spotifyLink(t.external_urls?.spotify),
 });
 
 // Consulta independente dos arquivos. A correspondência com os nomes é feita no navegador.

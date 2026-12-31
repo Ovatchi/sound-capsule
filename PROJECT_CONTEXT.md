@@ -32,7 +32,7 @@
 
 ## Integração Spotify (feita)
 - PKCE sem secret; `.env.local` com VITE_SPOTIFY_CLIENT_ID e VITE_SPOTIFY_REDIRECT_URI.
-- Só tokens em localStorage; verifier/state em sessionStorage; dados da API só em memória.
+- Tokens por aba em sessionStorage. Verifier e state de uso único expiram em 10 minutos. Dados da API só em memória.
 - Top 5 por short/medium/long_term; recentes só listadas (sem contagens nem totais); sem minutos.
 - Arte sem corte nem sobreposição, link "OPEN SPOTIFY". Na capa: altura total, laterais na cor das bordas, raio mínimo de 12 px.
 - Só a foto enviada pelo usuário é recortada (`framing`: x, y, zoom), mantida em memória.
@@ -59,14 +59,21 @@ src/
 - hooks/useHistory mantém o progresso ao mudar de tela. services/history.worker grava em uma transação no IndexedDB sound-capsule, agrupando por dia UTC. Recalcula resumos por mês local ao carregar. Só são persistidas reproduções musicais normalizadas.
 - services/readFiles usa fflate para ZIP. services/history normaliza, separa conteúdo, deduplica e agrega. Ver README para critérios e limites.
 - As fotos opcionais usam comparação local com favoritos da API. Nenhum histórico é enviado. Estatísticas da importação e rankings da API permanecem separados.
-- Build e testes Node de dados e renderização passaram. Roteiro de navegador em tests/browser.mjs ainda sem execução. Validar IndexedDB, PNG, compartilhamento e imagens em dispositivo real.
+- Build, npm audit e testes history, cards, browser e oauth passaram. Edge validou IndexedDB, foto, PNG e alternativa de compartilhamento. Falta validar compartilhamento nativo em aparelho real.
+
+## Revisão de segurança e produção
+- A versão pública consultada respondeu 200 em /callback, com URI exata e mesmo Client ID público do ambiente local. O cadastro privado no Spotify não foi verificado. Ver README e SECURITY.md.
+- auth.ts usa redirect.ts, PKCE S256 e sessão por aba. Callback limpa a URL antes da troca. api.ts reúne leituras simultâneas e errors.ts aplica Retry-After.
+- vercel.json define cabeçalhos e rewrite. Configuração local ainda sem deploy. Dependabot semanal para npm. playwright-core é dependência de desenvolvimento.
+- readFiles.ts limita lotes, entradas e bytes expandidos. CustomizePanel valida imagens. Privacy explica retenção e exclusão.
+- O ZIP versionado antes da revisão não contém essas mudanças. A fonte de referência é a árvore do projeto.
 
 ## Plano atual (pedido em 28/12/2026; aguardar aprovação entre etapas)
 - [x] A. Visual do cartão: data "mês dia, ano"; título "Minha Cápsula sonora de [mês atual]" só em short_term, sem subtítulo; capa em 600 px; Inter; ajuste automático dos rankings; troca de foto.
 - [x] B. Importação JSON, minutos ouvidos, retrospectivas mensais (título usa mês/ano escolhidos).
 - [x] C. Painel de personalização (temas, cores, capa, fontes, elementos, 3 formatos, restaurar). Destaque automático pela foto não foi pedido na última especificação.
 - [x] D. PNG nos 3 formatos, compartilhamento, tratamento de erros. Falta testar em celular real.
-- [ ] E. Publicação na Vercel e documentação do GitHub.
+- [x] E. Publicação anterior na Vercel e repositório GitHub informados pelo usuário. Esta revisão permanece local.
 
 ## Progresso (plano original)
 - [x] 1. Estrutura, identidade, landing, navegação (+ primeira versão do cartão)

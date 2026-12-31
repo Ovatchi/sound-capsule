@@ -15,7 +15,9 @@ export function Callback() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    handleCallback(window.location.search).then(
+    const search = window.location.search;
+    window.history.replaceState(null, '', '/callback');
+    handleCallback(search).then(
       () => leaveTo('/dashboard'),
       (e: unknown) => setError(errorMessage(e)),
     );
