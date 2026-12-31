@@ -1,0 +1,75 @@
+# Sound Capsule: contexto do projeto
+
+## Como trabalhar
+- Usuário usa plano gratuito (Claude e Spotify): economizar tokens, explicações curtas, não reescrever arquivos sem necessidade.
+- Uma etapa por vez. **Aguardar autorização antes da próxima.** Atualizar este arquivo ao fim de cada etapa.
+- Quer app funcional, executável localmente e publicável de graça (portfólio).
+
+## Requisitos
+- Só tecnologia gratuita/open source; nada pago nem com cartão de crédito. Funcionar sem a API do Spotify.
+- Nunca inventar estatísticas. Dados fictícios só em demonstração claramente identificada.
+- Identidade própria (não parecer produto oficial). Tema escuro padrão.
+  Cores: #121212 fundo, #181818 secundário, #242424 cartões, #1ED760 destaque, #FFF texto, #B3B3B3 texto secundário.
+- Páginas: landing; dashboard (mês/ano, top artistas e músicas, tempo total, nº de reproduções, nº de artistas, prévia, personalizar, exportar); histórico de cápsulas (cronológico, miniatura, mês, ano, abrir).
+- Cartão (função principal): foto do artista no topo (ou imagem própria/fundo alternativo), marca, data, "Minha cápsula sonora de [mês]", top 5 artistas e músicas, minutos em destaque. PNG 1080×1920; textos longos se ajustam sem corte.
+- Personalização com prévia ao vivo: cor de destaque, cor de fundo, capa, claro/escuro, mostrar/ocultar estatísticas, 9:16, 1:1, 4:5.
+- Importação: JSON normal (endTime, artistName, trackName, msPlayed) e estendido (ts, ms_played, master_metadata_track_name, master_metadata_album_artist_name, master_metadata_album_album_name, spotify_track_uri). Vários arquivos, validar, normalizar, deduplicar, agrupar por mês/ano, importar mais depois. Tempo = tempo tocado. Ordenar por tempo ou nº de reproduções. Tudo local (IndexedDB). Instruções: https://www.spotify.com/account/privacy/
+- Exportação: PNG em alta, só o cartão, fontes e cores preservadas, compartilhamento nativo se houver.
+- Privacidade: sem segredos, sem senha do Spotify, sem enviar histórico, sem rastreadores, botão para apagar tudo, respeitar políticas (inclusive de armazenamento de tokens).
+- Qualidade: componentes reutilizáveis, tipos, services, utils, hooks, erros, carregamento, vazios, acessibilidade, README.
+- API (opcional): PKCE; GET /v1/me, /me/top/artists, /me/top/tracks, /me/player/recently-played; escopos user-top-read e user-read-recently-played. "4 semanas" não é mês de calendário. Não contornar restrições.
+
+## Decisões técnicas
+- React 19, Vite 7, TypeScript, Tailwind 4 (tema em `src/index.css`), lucide-react, html-to-image, @fontsource-variable/manrope. IndexedDB sem biblioteca.
+- Roteamento por hash próprio (sem react-router). Exceção: `/callback` é caminho real (OAuth); `vercel.json` faz o rewrite.
+- Dev server em 127.0.0.1 (exigência do redirect do Spotify).
+- Fontes locais: DM Sans na interface; no cartão, Inter/Manrope/DM Sans/Montserrat registradas em `utils/fonts.ts`.
+- Cartão: `CardSettings` (types/settings), salvo em localStorage `sc.card.v1`; `CapsuleStudio` reúne prévia, painel e exportação.
+- PNG sai do mesmo nó da prévia; fontes e imagens em data URL; falha com mensagem se algo não carregar.
+- Cartão desenhado em 1080×1920 reais e reduzido com `transform` na prévia; exportar o nó sem escala.
+- Referência visual (em 1080 px): foto ≈ 600 px, faixa fina, margem 80 px, marca + data, título 80 px, duas colunas, minutos em destaque.
+- Marca própria no topo do cartão. Com dados do Spotify, atribuição no rodapé (logo oficial em `public/spotify-logo.{svg,png}`, baixado pelo usuário).
+
+## Integração Spotify (feita)
+- PKCE sem secret; `.env.local` com VITE_SPOTIFY_CLIENT_ID e VITE_SPOTIFY_REDIRECT_URI.
+- Só tokens em localStorage; verifier/state em sessionStorage; dados de audição só em memória.
+- Top 5 por short/medium/long_term; recentes só listadas (sem contagens nem totais); sem minutos.
+- Arte sem corte nem sobreposição, link "OPEN SPOTIFY". Na capa: altura total, laterais na cor das bordas, raio mínimo de 12 px.
+- Só a foto enviada pelo usuário é recortada (`framing`: x, y, zoom), mantida em memória.
+
+## Regras da política do Spotify (valem para as próximas etapas)
+- Não analisar conteúdo da API nem derivar métricas; não armazenar dados de audição.
+- Manter estatísticas do histórico importado separadas dos dados da API.
+- PNG com arte/metadados do Spotify não leva link: o app envia o link no compartilhamento e avisa o usuário. Conformidade não confirmada; rever antes de publicar.
+- Publicação: logo próprio atual (círculo verde com ondas) lembra o do Spotify, o que as regras de marca vetam; trocar.
+- https://developer.spotify.com/personal/documentation/policy e /design
+
+## Estrutura
+src/
+  components/{layout,ui,capsule}
+  components/spotify  SpotifyAttribution, ItemList
+  pages/      Home, Dashboard, Connect, Callback, Privacy, placeholders
+  hooks/      useHashRoute, useFitScale, useSpotify
+  types/ utils/ data/ (demo)
+  services/spotify  auth, api, errors   (storage/importação: Etapa 3)
+
+## Plano atual (pedido em 28/12/2026; aguardar aprovação entre etapas)
+- [x] A. Visual do cartão: data "mês dia, ano"; título "Minha Cápsula sonora de [mês atual]" só em short_term, com subtítulo; capa em 600 px; Inter; ajuste automático dos rankings; troca de foto.
+- [ ] B. Importação JSON, minutos ouvidos, retrospectivas mensais (título usa mês/ano escolhidos).
+- [x] C. Painel de personalização (temas, cores, capa, fontes, elementos, 3 formatos, restaurar). Destaque automático pela foto não foi pedido na última especificação.
+- [x] D. PNG nos 3 formatos, compartilhamento, tratamento de erros. Falta testar em celular real.
+- [ ] E. Publicação na Vercel e documentação do GitHub.
+
+## Progresso (plano original)
+- [x] 1. Estrutura, identidade, landing, navegação (+ primeira versão do cartão)
+- [ ] 2. Dashboard demo (`/demo` tem cápsula, painel e exportação; faltam estatísticas demo)
+- [ ] 3. Importação, processamento, IndexedDB
+- [ ] 4. Estatísticas reais, meses, histórico
+- [x] 5. Personalização e exportação
+- [x] 6. Spotify API (antecipada a pedido do usuário)
+- [ ] 7. Testes, correções, documentação, publicação
+
+## Pendências e avisos
+- Usuário tem Premium (28/12/2026) e roda o projeto com `npm run dev`. Sem acesso ao npm no ambiente do Claude: testado com esbuild + Spotify simulado; `npm run build` não verificado. Login real confirmado pelo usuário.
+- Personal tier: dono com Premium, até 5 usuários adicionais, uso não comercial. Termos novos a partir de 07/01/2027 (fonte secundária).
+- "Sound Capsule" é o nome de um recurso do Spotify: avaliar outro nome antes de publicar.
