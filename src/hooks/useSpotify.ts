@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { fetchOverview } from '../services/spotify/api';
-import { isConnected, subscribe } from '../services/spotify/auth';
+import { coverArtists, fetchOverview } from '../services/spotify/api';
+import { isConnected, subscribe } from '../services/spotify/session';
 import { errorMessage } from '../services/spotify/errors';
-import type { SpotifyOverview, TimeRange } from '../types/spotify';
+import type { SpotifyItem, SpotifyOverview, TimeRange } from '../types/spotify';
 
 export const useSpotifyConnection = () => useSyncExternalStore(subscribe, isConnected);
 
@@ -31,4 +31,26 @@ export function useSpotifyOverview(range: TimeRange) {
   }, [range, attempt]);
 
   return { ...state, data: state.range === range ? state.data : undefined, retry: () => setAttempt((n) => n + 1) };
+}
+
+export function useCovers(enabled: boolean) {
+  const connected = useSpotifyConnection();
+  const [artists, setArtists] = useState<SpotifyItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!connected || !enabled) {
+      setArtists((current) => (current.length ? [] : current));
+      return;
+    }
+    // Falhas na capa opcional não impedem o uso da retrospectiva local.
+    coverArtists()
+      .then((items) => {
+        if (active) setArtists(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [connected, enabled]);
+  return connected && enabled ? artists : [];
 }

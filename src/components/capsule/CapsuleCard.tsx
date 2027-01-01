@@ -1,34 +1,14 @@
 import { AudioLines } from 'lucide-react';
-import { useLayoutEffect, useRef, type CSSProperties, type Ref } from 'react';
+import { type CSSProperties, type Ref } from 'react';
 import { defaultSettings } from '../../data/themes';
 import type { Capsule } from '../../types/capsule';
-import { formats, type CardSettings, type FormatId } from '../../types/settings';
+import { formats, type CardSettings } from '../../types/settings';
 import { isLight } from '../../utils/color';
+import { useCardLayout } from './useCardLayout';
 import { fonts } from '../../utils/fonts';
 import { formatNumber } from '../../utils/format';
 import { SpotifyAttribution } from '../spotify/SpotifyAttribution';
 import { CardCover } from './CardCover';
-
-/** Medidas em px do cartão de 1080 de largura, por formato. */
-const layouts: Record<FormatId, Record<'cover' | 'top' | 'title' | 'titleGap' | 'ranksGap' | 'rank' | 'bottom' | 'logo', number>> = {
-  stories: { cover: 600, top: 64, title: 84, titleGap: 72, ranksGap: 64, rank: 44, bottom: 56, logo: 72 },
-  feed: { cover: 420, top: 40, title: 66, titleGap: 36, ranksGap: 36, rank: 38, bottom: 36, logo: 56 },
-  square: { cover: 300, top: 28, title: 52, titleGap: 22, ranksGap: 24, rank: 34, bottom: 28, logo: 48 },
-};
-
-/** [escala da fonte, espaço entre itens, máx. de linhas], do mais folgado ao mais compacto. */
-const levels = [
-  [1, 1, 'none'],
-  [1, 0.5, 'none'],
-  [0.95, 0.25, 'none'],
-  [0.9, 0.15, 'none'],
-  [0.82, 0.1, 'none'],
-  [0.82, 0.1, 3],
-  [0.82, 0, 2],
-  [0.72, 0, 2],
-  [0.72, 0, 1],
-  [0.6, 0, 1],
-] as const;
 
 function Ranking({ title, items }: { title: string; items: string[] }) {
   return (
@@ -48,43 +28,6 @@ function Ranking({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-/** Reduz os textos só o necessário para o corpo caber acima do rodapé. */
-function useFitText(settings: CardSettings) {
-  const card = useRef<HTMLElement | null>(null);
-  const body = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = body.current;
-    const root = card.current;
-    if (!el || !root) return;
-    const layout = layouts[settings.format];
-    const fit = () => {
-      let fits = false;
-      for (const [factor, gap, clamp] of levels) {
-        const size = layout.rank * settings.rankScale * factor;
-        const title = layout.title * settings.titleScale * (factor < 0.95 ? Math.max(factor, 0.8) : 1);
-        const vars = {
-          '--title-size': `${title}px`,
-          '--rank-size': `${size}px`,
-          '--rank-line': `${Math.round(size * 1.34)}px`,
-          '--rank-gap': `${Math.round(size * 0.55 * gap)}px`,
-          '--rank-clamp': String(clamp),
-          '--head-size': `${Math.min(layout.rank - 4, size)}px`,
-        };
-        for (const [name, value] of Object.entries(vars)) el.style.setProperty(name, value);
-        fits = el.scrollHeight <= el.clientHeight + 1;
-        if (fits) break;
-      }
-      root.dataset.fits = String(fits);
-    };
-    fit();
-    void document.fonts.load(`700 40px "${fonts[settings.font].family}"`).then(fit, () => {});
-    void document.fonts.ready.then(fit);
-  });
-
-  return { card, body };
-}
-
 interface Props {
   capsule: Capsule;
   settings?: CardSettings;
@@ -93,14 +36,12 @@ interface Props {
 
 /** Desenhado em tamanho real; a prévia é uma redução deste nó e o PNG sai dele. */
 export function CapsuleCard({ capsule, settings = defaultSettings, ref }: Props) {
-  const { card, body } = useFitText(settings);
+  const { card, body, layout } = useCardLayout(settings, capsule);
   const { colors, show, format } = settings;
-  const layout = layouts[format];
   const { width, height } = formats[format];
   const compact = format !== 'stories';
   const fromSpotify = capsule.source !== 'demo';
   const light = isLight(colors.background);
-  const title = show.period ? capsule.title : (capsule.titleWithoutPeriod ?? capsule.title);
   const minutes = show.minutes ? capsule.minutes : undefined;
   const both = show.artists && show.tracks;
 
@@ -154,7 +95,7 @@ export function CapsuleCard({ capsule, settings = defaultSettings, ref }: Props)
           className="text-(length:--title-size) leading-[1.19] font-extrabold tracking-[-0.025em] text-balance [overflow-wrap:anywhere]"
           style={{ marginTop: layout.titleGap }}
         >
-          {title}
+          {capsule.title}
         </h2>
         {show.period && capsule.subtitle && (
           <p className="mt-[12px] text-[32px] leading-[42px] text-muted">{capsule.subtitle}</p>

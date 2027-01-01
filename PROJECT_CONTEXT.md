@@ -44,29 +44,35 @@
 - Publicação: logo próprio atual (círculo verde com ondas) lembra o do Spotify, o que as regras de marca vetam; trocar.
 - https://developer.spotify.com/personal/documentation/policy e /design
 
-## Estrutura
-src/
-  components/{layout,ui,capsule}
-  components/spotify  SpotifyAttribution, ItemList
-  pages/      Home, Dashboard, Connect, Callback, Privacy, History
-  hooks/      useHashRoute, useFitScale, useSpotify
-  types/ utils/ data/ (demo)
-  services/spotify  auth, api, errors
+## Estrutura e convenções
+
+- `pages/` combina telas e hooks. `components/ui/` contém Button, ButtonLink, EmptyState e Range. Os componentes de cápsula, histórico e Spotify permanecem agrupados por domínio.
+- `services/` concentra leitura, cálculos, armazenamento e Spotify. `types/` contém os contratos compartilhados. Tipos específicos de uma operação ficam perto da implementação. `utils/` concentra conversões, datas, imagens, fontes e exportação.
+- Use componentes em PascalCase e hooks com prefixo use. Prefira exportações nomeadas. Valide dados externos antes de montar os tipos internos. Mantenha regras testáveis fora do JSX e evite acessos a rede ou IndexedDB em funções de cálculo.
+- Para reutilizar estatísticas, consuma Summary e rankings em `services/statistics.ts`. Para renderizar cartões, consuma Capsule e CardSettings. Não duplique cálculos na apresentação. Nenhuma nova tela de estatísticas ou modelo foi adicionado.
+- O callback é imediato. Editor e exportação são carregados por rota para evitar um download adicional no clique de compartilhar. O ZIP já fica isolado no worker. Não há novos pacotes no projeto.
 
 ## Histórico local (31/12/2026)
 - Dashboard alterna entre #/dashboard?api e #/dashboard?mes=AAAA-MM. A janela curta da API fica identificada fora do cartão. Os outros períodos conservam suas legendas.
-- pages/History.tsx contém importação, retrospectivas e visão mensal com CapsuleStudio. O seletor de minutos depende do campo minutes. O período do mês pode ser parcial.
-- hooks/useHistory mantém o progresso ao mudar de tela. services/history.worker grava em uma transação no IndexedDB sound-capsule, agrupando por dia UTC. Recalcula resumos por mês local ao carregar. Só são persistidas reproduções musicais normalizadas.
-- services/readFiles usa fflate para ZIP. services/history normaliza, separa conteúdo, deduplica e agrega. Ver README para critérios e limites.
+- pages/Import.tsx recebe os arquivos. History.tsx lista retrospectivas. Monthly.tsx usa CapsuleStudio. O seletor de minutos depende do campo minutes. O período do mês pode ser parcial.
+- hooks/useHistory mantém o progresso ao mudar de tela. services/history.worker coordena storage/historyDB, que grava em uma transação no IndexedDB sound-capsule, agrupando por dia UTC. Recalcula resumos por mês local ao carregar. Só são persistidas reproduções musicais normalizadas.
+- services/readFiles usa fflate e File.stream para ZIP. services/history normaliza, separa conteúdo e deduplica. services/statistics agrega. Ver README para critérios e limites.
 - As fotos opcionais usam comparação local com favoritos da API. Nenhum histórico é enviado. Estatísticas da importação e rankings da API permanecem separados.
 - Build, npm audit e testes history, cards, browser e oauth passaram. Edge validou IndexedDB, foto, PNG e alternativa de compartilhamento. Falta validar compartilhamento nativo em aparelho real.
 
 ## Revisão de segurança e produção
 - A versão pública consultada respondeu 200 em /callback, com URI exata e mesmo Client ID público do ambiente local. O cadastro privado no Spotify não foi verificado. Ver README e SECURITY.md.
-- auth.ts usa redirect.ts, PKCE S256 e sessão por aba. Callback limpa a URL antes da troca. api.ts reúne leituras simultâneas e errors.ts aplica Retry-After.
+- auth.ts usa redirect.ts e PKCE S256. session.ts gerencia tokens por aba, renovação e logout. Callback limpa a URL antes da troca. api.ts reúne leituras simultâneas e errors.ts aplica Retry-After.
 - vercel.json define cabeçalhos e rewrite. Configuração local ainda sem deploy. Dependabot semanal para npm. playwright-core é dependência de desenvolvimento.
-- readFiles.ts limita lotes, entradas e bytes expandidos. CustomizePanel valida imagens. Privacy explica retenção e exclusão.
+- readFiles.ts limita lotes, entradas e bytes expandidos. CoverControls usa readCoverImage de utils/files para validar fotos. Privacy explica retenção e exclusão.
 - O ZIP versionado antes da revisão não contém essas mudanças. A fonte de referência é a árvore do projeto.
+
+## Refatoração de 01/01/2027
+
+- O resumo mensal seleciona o top 5 com memória auxiliar limitada e preserva os desempates. A união só cria um mapa secundário para múltiplos instantes precisos no mesmo grupo. Datas usam formatadores compartilhados. Os resumos ainda são recalculados com um cursor após abrir ou importar. Um índice por mês exigiria considerar mudanças de fuso.
+- O ajuste de texto depende dos dados e opções de layout. O download de imagem é cancelado ao mudar a capa. Uma troca de foto invalida o PNG de compartilhamento mesmo com tamanho idêntico.
+- Referência local antes e depois, em bytes. JS inicial 293.989 → 255.410, gzip 94.598 → 82.293. Soma de JS incluindo worker 307.598 → 312.671, gzip 100.960 → 106.651. O custo adicional do conjunto inclui a divisão em módulos e validações. Não confundir o total com o carregamento da página inicial.
+- TypeScript estrito, history, cards, browser e oauth passaram. npm audit retornou zero vulnerabilidades conhecidas. ESLint ausente. O microbenchmark local de sete execuções registrou medianas de 26 → 1 ms no resumo e 52 → 30 ms na união. Valores dependem do ambiente. Ver README para reprodução.
 
 ## Plano atual (pedido em 28/12/2026; aguardar aprovação entre etapas)
 - [x] A. Visual do cartão: data "mês dia, ano"; título "Minha Cápsula sonora de [mês atual]" só em short_term, sem subtítulo; capa em 600 px; Inter; ajuste automático dos rankings; troca de foto.

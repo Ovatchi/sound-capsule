@@ -14,8 +14,6 @@ export interface Capsule {
   source: 'demo' | 'spotify' | 'history';
   /** Nome do PNG, sem extensão. */
   fileName: string;
-  /** Título usado quando a indicação do período está oculta. */
-  titleWithoutPeriod?: string;
   /** Link de atribuição enviado junto no compartilhamento. */
   shareUrl?: string;
 }
@@ -25,4 +23,9 @@ export interface Framing {
   x: number;
   y: number;
   zoom: number;
+}
+
+export interface Photo {
+  src: string;
+  framing: Framing;
 }

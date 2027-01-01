@@ -63,6 +63,14 @@ formato), **Baixar cápsula** (PNG 1080×1920, 1080×1350 ou 1080×1080) e **Com
 - Em fundo claro, a atribuição usa o logo preto: salve-o como `public/spotify-logo-black.png`.
 - Uma imagem não carrega links: ao publicar, inclua o link do conteúdo no Spotify.
 
+## Organização do código
+
+- `App.tsx` resolve as rotas. Dashboard, demonstração, importação e histórico usam React.lazy. O callback OAuth permanece no carregamento inicial. A prévia da página inicial só precisa do cartão. O editor e a biblioteca de PNG são carregados com as telas que os utilizam.
+- `pages/Import`, `History` e `Monthly` cuidam da entrada de arquivos, lista de retrospectivas e mês selecionado. `hooks/useHistory` mantém o progresso entre telas. `components/history` reúne os estados de carregamento, erro e ausência de dados.
+- No worker, `services/readFiles` lê JSON e ZIP, `history` normaliza e deduplica, `storage/historyDB` persiste os dias e `statistics` agrupa por mês local e seleciona os cinco primeiros por critério. A versão 1 do IndexedDB e suas chaves permanecem iguais.
+- `services/spotify` separa PKCE e retorno do login, sessão e renovação, consultas e tratamento de falhas. Os adaptadores `utils/spotifyCapsule` e `utils/monthlyCapsule` produzem o mesmo tipo `Capsule` com dados de origens independentes.
+- `CapsuleStudio` coordena preferências, prévia e edição. `CoverControls` e o controle `Range` cuidam de foto e ajustes. `useCardLayout` mede o texto e `useCardExport` coordena download e compartilhamento do mesmo cartão.
+
 ## Testes
 
 Após `npm ci`, use Node 24 ou superior e Edge instalado para a sequência completa.
@@ -75,6 +83,8 @@ node tests/browser.mjs
 node tests/oauth.mjs
 npm audit
 ```
+
+Para comparar os cálculos isoladamente, execute `node tests/performance.mjs`. O script mostra a mediana de sete execuções com 50 mil registros sintéticos. O resumo mede a seleção dos rankings após a agregação. A união combina dois lotes idênticos. Os tempos excluem leitura de arquivos, IndexedDB e interface.
 
 Os testes de navegador usam playwright-core, dados fictícios e API simulada. O teste OAuth compila em memória e intercepta as duas origens. O teste de interface usa dist/ e aplica os cabeçalhos de vercel.json localmente. Veja [SECURITY.md](SECURITY.md) para o escopo e os riscos residuais.
 

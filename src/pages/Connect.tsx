@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useSpotifyConnection } from '../hooks/useSpotify';
-import { isConfigured, login, logout } from '../services/spotify/auth';
+import { logout } from '../services/spotify/session';
+import { isConfigured, login } from '../services/spotify/auth';
 import { errorMessage } from '../services/spotify/errors';
 
 export function Connect() {

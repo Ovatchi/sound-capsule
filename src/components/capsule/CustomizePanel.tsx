@@ -1,18 +1,13 @@
-import { ImageUp, RotateCcw, Trash2 } from 'lucide-react';
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { defaultSettings, lightColors, themes } from '../../data/themes';
-import type { Capsule, Framing } from '../../types/capsule';
-import type { SpotifyItem } from '../../types/spotify';
+import type { Capsule } from '../../types/capsule';
+import { CoverControls, type CoverProps } from './CoverControls';
 import { elements, fontIds, formats, type CardColors, type CardSettings, type ElementId, type FormatId } from '../../types/settings';
 import { contrast, isHex, isLight } from '../../utils/color';
-import { toDataUrl } from '../../utils/files';
+import { Range } from '../ui/Range';
 import { fonts } from '../../utils/fonts';
 import { Button } from '../ui/Button';
-
-export interface Photo {
-  src: string;
-  framing: Framing;
-}
 
 const colorLabels: Record<keyof CardColors, string> = {
   background: 'Fundo',
@@ -20,12 +15,6 @@ const colorLabels: Record<keyof CardColors, string> = {
   accent: 'Destaque',
   line: 'Linha divisória',
 };
-
-const sliders = [
-  { key: 'x', label: 'Horizontal', min: 0, max: 100, step: 1 },
-  { key: 'y', label: 'Vertical', min: 0, max: 100, step: 1 },
-  { key: 'zoom', label: 'Zoom', min: 1, max: 2.5, step: 0.05 },
-] as const;
 
 const chip =
   'cursor-pointer rounded-xl border border-white/15 px-3 py-2 text-sm aria-pressed:border-accent aria-pressed:bg-card';
@@ -62,60 +51,16 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-function Range({ label, value, display, ...range }: { label: string; value: number; display: string; min: number; max: number; step: number; onChange: (v: number) => void }) {
-  return (
-    <label className="flex items-center gap-3 text-sm">
-      <span className="w-24">{label}</span>
-      <input type="range" min={range.min} max={range.max} step={range.step} value={value} className="min-w-0 flex-1 accent-accent" onChange={(e) => range.onChange(Number(e.target.value))} />
-      <span className="w-12 text-right text-muted">{display}</span>
-    </label>
-  );
-}
-
-interface Props {
+interface Props extends CoverProps {
   capsule: Capsule;
   settings: CardSettings;
   update: (patch: Partial<CardSettings>) => void;
   onReset: () => void;
-  artists: SpotifyItem[];
-  coverId?: string;
-  onCoverId: (id: string) => void;
-  photo: Photo | null;
-  onPhoto: (p: Photo | null) => void;
 }
 
-export function CustomizePanel({ capsule, settings, update, onReset, artists, coverId, onCoverId, photo, onPhoto }: Props) {
-  const [error, setError] = useState('');
+export function CustomizePanel({ capsule, settings, update, onReset, ...cover }: Props) {
   const { colors } = settings;
   const setColors = (next: CardColors) => update({ theme: 'custom', colors: next });
-  const withImage = artists.filter((a) => a.imageUrl);
-  const selected = withImage.find((a) => a.id === coverId) ?? withImage[0];
-
-  const upload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      if (file.size > 20 * 1024 * 1024) throw new Error('grande');
-      const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-      const header = String.fromCharCode(...bytes);
-      const valid = (file.type === 'image/jpeg' && header.startsWith('\xff\xd8\xff')) ||
-        (file.type === 'image/png' && header.startsWith('\x89PNG\r\n\x1a\n')) ||
-        (file.type === 'image/webp' && header.startsWith('RIFF') && header.slice(8) === 'WEBP');
-      if (!valid) throw new Error('formato');
-      const src = await toDataUrl(file);
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      if (!img.naturalWidth || !img.naturalHeight || Math.max(img.naturalWidth, img.naturalHeight) > 8192 ||
-          img.naturalWidth * img.naturalHeight > 32_000_000) throw new Error('dimensões');
-      setError('');
-      onPhoto({ src, framing: { x: 50, y: 50, zoom: 1 } });
-      update({ show: { ...settings.show, cover: true } });
-    } catch {
-      setError('Use JPG, PNG ou WebP de até 20 MiB, 32 megapixels e 8192 px por lado.');
-    }
-  };
 
   return (
     <div className="w-full min-w-0 space-y-3">
@@ -155,39 +100,10 @@ export function CustomizePanel({ capsule, settings, update, onReset, artists, co
       </Section>
 
       <Section title="Fotografia de capa">
-        {!photo && withImage.length > 1 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Imagem de artista favorito">
-            {withImage.map((a) => (
-              <button key={a.id} type="button" title={a.name} aria-label={a.name} aria-pressed={selected?.id === a.id} onClick={() => onCoverId(a.id)} className="cursor-pointer rounded p-1 ring-accent aria-pressed:ring-2">
-                <img src={a.imageUrl} alt="" className="size-14 rounded object-contain" />
-              </button>
-            ))}
-          </div>
-        )}
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-bold hover:bg-white/15 has-focus-visible:outline-2 has-focus-visible:outline-accent">
-          <ImageUp className="size-4" aria-hidden />
-          {photo ? 'Trocar foto' : 'Usar minha foto'}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} />
-        </label>
-        {error && <p role="alert" className="text-sm">{error}</p>}
-        {photo ? (
-          <>
-            {sliders.map(({ key, ...s }) => (
-              <Range
-                key={key}
-                {...s}
-                value={photo.framing[key]}
-                display={key === 'zoom' ? `${photo.framing.zoom.toFixed(2)}×` : `${photo.framing[key]}%`}
-                onChange={(v) => onPhoto({ ...photo, framing: { ...photo.framing, [key]: v } })}
-              />
-            ))}
-            <Button variant="ghost" className="w-full !py-2 text-sm" onClick={() => onPhoto(null)}>
-              <Trash2 className="size-4" aria-hidden />Remover foto e restaurar original
-            </Button>
-          </>
-        ) : (
-          artists.length > 0 && <p className="text-sm text-muted">Imagens do Spotify aparecem inteiras. O enquadramento vale para fotos suas.</p>
-        )}
+        <CoverControls {...cover} onPhoto={(photo) => {
+          cover.onPhoto(photo);
+          if (photo && photo.src !== cover.photo?.src && !settings.show.cover) update({ show: { ...settings.show, cover: true } });
+        }} />
       </Section>
 
       <Section title="Tipografia">

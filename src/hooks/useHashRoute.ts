@@ -17,3 +17,8 @@ const getRoute = (): Route => {
 
 /** Roteamento por hash: funciona em qualquer hospedagem estática, sem rewrites. */
 export const useHashRoute = () => useSyncExternalStore(subscribe, getRoute);
+
+export function useHashQuery() {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  return new URLSearchParams(hash.split('?')[1]);
+}

@@ -10,20 +10,19 @@ export function useImageData(url?: string) {
 
   useEffect(() => {
     if (!url || url.startsWith('data:')) return;
-    let active = true;
-    fetch(url, { mode: 'cors', cache: 'reload' })
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch(url, { mode: 'cors', signal, cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
         const data = await toDataUrl(await r.blob());
-        if (active) setResult({ url, data });
+        if (!signal.aborted) setResult({ url, data });
       })
-      .catch(() => active && setResult({ url }));
-    return () => {
-      active = false;
-    };
+      .catch(() => !signal.aborted && setResult({ url }));
+    return () => controller.abort();
   }, [url]);
 
   if (!url || url.startsWith('data:')) return { src: url, loading: false, failed: false };
   const done = result?.url === url;
-  return { src: (done && result.data) || url, loading: !done, failed: done && !result.data };
+  return { src: done ? result.data ?? url : undefined, loading: !done, failed: done && !result.data };
 }

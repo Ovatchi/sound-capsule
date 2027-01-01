@@ -33,6 +33,12 @@ Referências da revisão incluem [OAuth da OWASP](https://cheatsheetseries.owasp
 - tests/browser.mjs passou no Edge com perfil temporário. Cobriu JSON, ZIP, IndexedDB após recarga, exclusão confirmada, retrospectivas, foto inválida e válida, personalização, três dimensões de PNG, alternativa ao compartilhamento e períodos simulados da API. Conferiu cabeçalhos aplicados no servidor local e largura sem rolagem horizontal a 375 px em telas selecionadas.
 - tests/oauth.mjs passou no Edge com os dois builds em memória e respostas simuladas. Conferiu URI, PKCE, state incorreto, limpeza da URL, renovação, 401, 403, 429 e logout.
 
+## Revalidação após refatoração
+
+- O callback e a limpeza da URL permanecem no módulo inicial. A divisão entre `auth.ts` e `session.ts` preserva as chaves de armazenamento, a validação da transação e a proteção contra renovação após logout. Sessão, tokens e itens da API são validados em tempo de execução.
+- O ZIP é consumido por fluxo com blocos de até 8192 bytes antes da descompactação. Os limites de entradas, caminhos, bytes expandidos e registros continuam no worker. Cada JSON ainda é analisado inteiro. A transação e o esquema do IndexedDB foram preservados.
+- Os testes locais passaram novamente com as duas origens simuladas, retorno repetido sem transação, resposta da API com item inválido e URL externa, ZIP em blocos, cancelamento de exclusão e troca de foto entre tentativas de compartilhamento. O teste de compartilhamento compara pixels em PNGs gerados com fotos de mesmo tamanho. Não houve teste de login real ou nova publicação nesta revisão.
+
 ## Riscos residuais e validações externas
 
 - Antes de considerar o incidente encerrado, validar login real com consentimento e cadastro no Spotify. Verificar cabeçalhos efetivamente servidos após um deploy autorizado. Não houve alteração remota.

@@ -69,6 +69,10 @@ try {
     await p.getByRole('alert').waitFor()
     assert.ok(await clean())
     assert.equal(calls,0)
+    await p.goto(callback+'?code=replayed&state=wrong')
+    await p.getByRole('alert').waitFor()
+    assert.ok(await clean())
+    assert.equal(calls,0)
     valid = true
     await start()
     await p.getByText('Olá, Teste').waitFor()
