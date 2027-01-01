@@ -25,3 +25,6 @@ StreamingHistory*.json
 Streaming_History*.json
 playwright-report/
 test-results/
+
+# Documentação interna
+/PROJECT_CONTEXT.md
